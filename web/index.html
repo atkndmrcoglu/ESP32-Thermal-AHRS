@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ESP32 Pro Termal Kamera & Telemetri İş İstasyonu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Üst Başlık ve Hızlı Durum Paneli -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="radar-pulse"></div>
+                <div>
+                    <h1>THERMAL-VISION <span class="badge">PRO v2.4</span></h1>
+                    <p class="subtitle">24x32 IR Termal Analiz, 6-DOF AHRS & Web İş İstasyonu</p>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <div class="battery-status-badge" id="headerBattery" title="Li-Po Batarya & TP4056 Şarj Durumu">
+                    <div class="bat-shell"><div class="bat-level" id="headerBatFill"></div></div>
+                    <span id="headerBatPct">--%</span>
+                    <span class="bat-volt" id="headerBatVolt">--.-V</span>
+                </div>
+                <div class="connection-status" id="connStatus">
+                    <span class="status-dot disconnected"></span>
+                    <span class="status-text">Bağlantı Bekleniyor</span>
+                </div>
+                <button id="btnConnect" class="btn btn-primary">📡 Bağlan / Kaynak</button>
+                <button id="btnFullscreen" class="btn btn-secondary" title="Tam Ekran">⛶ Tam Ekran</button>
+            </div>
+        </header>
+
+        <!-- Ana Grid: Sol Panel Görselleştirme & Araç Çubuğu, Sağ Panel Analizler -->
+        <main class="main-grid">
+            <!-- Termal Görünüm ve İnteraktif Araç Çubuğu -->
+            <section class="viewport-card">
+                <!-- Üst Araç Çubuğu (Tool Ribbon) -->
+                <div class="tool-ribbon">
+                    <div class="tool-group">
+                        <span class="tool-group-label">ÖLÇÜM ARAÇLARI:</span>
+                        <button class="tool-btn active" id="toolInspect" title="Noktasal İnceleme">🔍 Prob</button>
+                        <button class="tool-btn" id="toolBoxRoi" title="Bölgesel Alan Seçimi (Box ROI)">▢ Kutu ROI</button>
+                        <button class="tool-btn" id="toolLineProfile" title="Çizgi Boyunca Sıcaklık Profili">╱ Çizgi Profili</button>
+                        <button class="tool-btn" id="toolSpotMeter" title="Çoklu Nokta Bırak (Max 5)">📍 Spot Noktalar</button>
+                    </div>
+
+                    <div class="tool-group">
+                        <span class="tool-group-label">GÖRÜNTÜ İŞLEME:</span>
+                        <button class="tool-btn" id="btnToggleMsx" title="Kenar ve Kontur Vurgulama (MSX)">🔲 MSX Kontur</button>
+                        <button class="tool-btn" id="btnToggleMirror" title="Yatay Aynalama">🪞 Ayna</button>
+                        <button class="tool-btn" id="btnToggleRotate" title="90° Döndür">↻ 90°</button>
+                    </div>
+                </div>
+
+                <!-- Canvas ve Yakınlaştırma (Zoom & Pan) Alanı -->
+                <div class="canvas-wrapper" id="canvasWrapper">
+                    <canvas id="thermalCanvas" width="640" height="480"></canvas>
+                    <canvas id="overlayCanvas" width="640" height="480"></canvas>
+
+                    <!-- Yakınlaştırma (Zoom) Yüzen Paneli -->
+                    <div class="zoom-controls">
+                        <button id="btnZoomOut" class="zoom-btn" title="Uzaklaştır">−</button>
+                        <span id="lblZoomLevel" class="zoom-level">1.0x</span>
+                        <button id="btnZoomIn" class="zoom-btn" title="Yakınlaştır">+</button>
+                        <button id="btnZoomReset" class="zoom-btn-reset" title="Sıfırla">Sıfırla</button>
+                    </div>
+
+                    <!-- Canlı Hotspot / Coldspot Rozetleri -->
+                    <div id="hotspotBadge" class="marker-badge hot-badge">
+                        <span class="marker-icon">▲</span>
+                        <span id="hotspotTemp">--.-°C</span>
+                    </div>
+                    <div id="coldspotBadge" class="marker-badge cold-badge">
+                        <span class="marker-icon">▼</span>
+                        <span id="coldspotTemp">--.-°C</span>
+                    </div>
+
+                    <!-- Dokunma / Prob Rozeti -->
+                    <div id="probeBadge" class="marker-badge probe-badge" style="display: none;">
+                        <span id="probeTemp">--.-°C</span>
+                    </div>
+
+                    <!-- Donduruldu (Freeze) Rozeti -->
+                    <div id="freezeBadge" class="freeze-indicator" style="display: none;">
+                        ❄️ GÖRÜNTÜ DONDURULDU (PAUSED)
+                    </div>
+
+                    <!-- Video Kayıt Rozeti -->
+                    <div id="recordingBadge" class="recording-indicator" style="display: none;">
+                        🔴 KAYDEDİLİYOR (REC)
+                    </div>
+                </div>
+
+                <!-- Alt Hızlı Eylem Çubuğu (Fotoğraf, Video, CSV, Dondur) -->
+                <div class="action-ribbon">
+                    <button id="btnSnapshot" class="btn btn-action">📸 Fotoğraf Çek (PNG)</button>
+                    <button id="btnRecordVideo" class="btn btn-action">🎥 Video Kaydet (WebM)</button>
+                    <button id="btnExportCsv" class="btn btn-action">📊 768-Piksel CSV İndir</button>
+                    <button id="btnFreeze" class="btn btn-action">❄️ Dondur / Devam Et</button>
+                    <button id="btnClearTools" class="btn btn-action-muted">🗑️ Ölçümleri Temizle</button>
+                </div>
+
+                <!-- Renk Skalası Çubuğu (Colorbar) -->
+                <div class="colorbar-container">
+                    <span id="colorbarMin" class="cb-label">20°C</span>
+                    <div class="colorbar-gradient" id="colorbarGradient"></div>
+                    <span id="colorbarMax" class="cb-label">45°C</span>
+                </div>
+            </section>
+
+            <!-- Yan Panel: Analizler, Ölçüm Sonuçları, Grafikler ve Ayarlar -->
+            <aside class="sidebar">
+                <!-- Temel Sıcaklık Kartları -->
+                <div class="stats-row">
+                    <div class="stat-card stat-max">
+                        <div class="stat-title">EN YÜKSEK (HOTSPOT)</div>
+                        <div class="stat-value" id="valMaxTemp">--.- <small>°C</small></div>
+                        <div class="stat-sub" id="posHotspot">X: -- | Y: --</div>
+                    </div>
+                    <div class="stat-card stat-mean">
+                        <div class="stat-title">ORTALAMA SICAKLIK</div>
+                        <div class="stat-value" id="valMeanTemp">--.- <small>°C</small></div>
+                        <div class="stat-sub">Sahne Geneli</div>
+                    </div>
+                    <div class="stat-card stat-min">
+                        <div class="stat-title">EN DÜŞÜK (COLDSPOT)</div>
+                        <div class="stat-value" id="valMinTemp">--.- <small>°C</small></div>
+                        <div class="stat-sub" id="posColdspot">X: -- | Y: --</div>
+                    </div>
+                    <div class="stat-card stat-battery">
+                        <div class="stat-title">BATARYA & TP4056</div>
+                        <div class="stat-value" id="valBatPct">--% <small id="valBatVolt">--.-V</small></div>
+                        <div class="stat-sub" id="valBatStatus">Pilde / Şarjda</div>
+                    </div>
+                </div>
+
+                <!-- Dinamik Bölgesel ROI (Box ROI) İstatistik Paneli -->
+                <div id="panelBoxRoi" class="sub-card" style="display: none;">
+                    <h4>▢ Seçili Alan (Box ROI) Sıcaklık Dağılımı</h4>
+                    <div class="roi-stats-grid">
+                        <div class="roi-item"><span>ROI Max:</span><strong id="roiMax">--.-°C</strong></div>
+                        <div class="roi-item"><span>ROI Ortalama:</span><strong id="roiMean">--.-°C</strong></div>
+                        <div class="roi-item"><span>ROI Min:</span><strong id="roiMin">--.-°C</strong></div>
+                        <div class="roi-item"><span>Fark (ΔT):</span><strong id="roiDelta">--.-°C</strong></div>
+                    </div>
+                </div>
+
+                <!-- Dinamik Çizgi Profili Grafiği (Line Profile Chart) -->
+                <div id="panelLineProfile" class="sub-card" style="display: none;">
+                    <h4>╱ Çizgi Sıcaklık Profili Grafiği</h4>
+                    <canvas id="lineProfileCanvas" width="340" height="90"></canvas>
+                </div>
+
+                <!-- Çoklu Spot Noktaları Tablosu & Delta-T (ΔT) -->
+                <div id="panelSpotMeters" class="sub-card" style="display: none;">
+                    <h4>📍 Spot Sıcaklık Noktaları & Delta-T (ΔT)</h4>
+                    <div id="spotList" class="spot-list">
+                        <p class="muted-text">Ekrana tıklayarak spot nokta bırakınız.</p>
+                    </div>
+                    <div id="deltaTBox" class="delta-box" style="display: none;">
+                        <span>Diferansiyel Fark (Spot 1 - Spot 2):</span>
+                        <strong id="valDeltaT">0.0°C</strong>
+                    </div>
+                </div>
+
+                <!-- İzoterm Alarm Bildirimi & Sesli İkaz -->
+                <div id="alertBanner" class="alert-banner" style="display: none;">
+                    <div class="alert-icon">⚠️</div>
+                    <div style="flex:1">
+                        <strong>YÜKSEK SICAKLIK ALARMI!</strong>
+                        <p id="alertMsg">Eşik değeri (38.0°C) aşıldı.</p>
+                    </div>
+                    <button id="btnToggleSound" class="btn-sound" title="Sesli İkaz Aç/Kapat">🔊</button>
+                </div>
+
+                <!-- Görselleştirme & Palet Seçenekleri -->
+                <div class="controls-card">
+                    <h3>Görselleştirme & Kamera Ayarları</h3>
+                    
+                    <div class="control-row">
+                        <div class="control-group" style="flex:1">
+                            <label for="paletteSelect">Renk Paleti:</label>
+                            <select id="paletteSelect" class="form-control">
+                                <option value="ironbow" selected>Ironbow (FLIR Termal Standardı)</option>
+                                <option value="turbo">Turbo (Yüksek Kontrast)</option>
+                                <option value="jet">Jet (Klasik Spektrum)</option>
+                                <option value="whitehot">White-Hot (Monokrom)</option>
+                                <option value="blackhot">Black-Hot (Ters Monokrom)</option>
+                            </select>
+                        </div>
+                        <div class="control-group" style="width: 120px;">
+                            <label for="fpsSelect">FPS Hızı:</label>
+                            <select id="fpsSelect" class="form-control">
+                                <option value="10">10 FPS</option>
+                                <option value="15" selected>15 FPS</option>
+                                <option value="20">20 FPS</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Emissivity (Yayınım Katsayısı) Malzeme Telafisi -->
+                    <div class="control-group">
+                        <label for="emissivitySelect">Malzeme Emissivity (ε) Telafisi: <strong id="lblEmissivity">0.98</strong></label>
+                        <select id="emissivitySelect" class="form-control">
+                            <option value="0.98" selected>İnsan Derisi (ε = 0.98)</option>
+                            <option value="0.95">Mat Plastik / Kauçuk (ε = 0.95)</option>
+                            <option value="0.90">Boyalı Yüzey / Ahşap (ε = 0.90)</option>
+                            <option value="0.80">Oksitlenmiş Metal / Çelik (ε = 0.80)</option>
+                            <option value="0.30">Parlak Alüminyum / Pirinç (ε = 0.30)</option>
+                        </select>
+                    </div>
+
+                    <!-- İzoterm Eşiği -->
+                    <div class="control-group">
+                        <label for="isothermRange">İzoterm Eşiği (°C): <strong id="lblIsotherm">38.0°C</strong></label>
+                        <input type="range" id="isothermRange" min="25" max="60" step="0.5" value="38" class="range-slider">
+                    </div>
+
+                    <!-- Manuel Span/Level Sıcaklık Sıkıştırma (AGC / Manual) -->
+                    <div class="control-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="chkManualRange">
+                            <span>Manuel Sıcaklık Penceresi (Span / Level)</span>
+                        </label>
+                        <div id="manualRangeControls" class="manual-range-box" style="display: none;">
+                            <div class="range-inputs">
+                                <span>Min: <input type="number" id="txtManualMin" value="20" step="1" class="num-input"> °C</span>
+                                <span>Max: <input type="number" id="txtManualMax" value="45" step="1" class="num-input"> °C</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AHRS Yönelim Telemetrisi (Core 1) -->
+                <div class="telemetry-card">
+                    <h3>AHRS 6-DOF Yönelim Telemetrisi</h3>
+                    <div class="telemetry-grid">
+                        <div class="telem-item">
+                            <span>Roll Açısı:</span>
+                            <strong id="telemRoll">0.0°</strong>
+                        </div>
+                        <div class="telem-item">
+                            <span>Pitch Açısı:</span>
+                            <strong id="telemPitch">0.0°</strong>
+                        </div>
+                        <div class="telem-item">
+                            <span>Bileşke İvme:</span>
+                            <strong id="telemNorm">9.81 m/s²</strong>
+                        </div>
+                        <div class="telem-item">
+                            <span>FDI Sağlık:</span>
+                            <strong id="telemFdi" class="badge-ok">NOMINAL</strong>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Bağlantı Modalı -->
+        <div id="modalConnect" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h3>Veri Kaynağı Seçimi</h3>
+                <p>Termal kamerayı bilgisayar veya mobilden bağlamak için yöntemi seçiniz:</p>
+                <div class="modal-buttons">
+                    <button id="btnSourceMock" class="btn btn-secondary">
+                        🌐 Dahili Simülatör (Donanımsız Canlı Test)
+                    </button>
+                    <button id="btnSourceSerial" class="btn btn-primary">
+                        🔌 WebSerial API (Doğrudan USB Kablosuyla)
+                    </button>
+                    <div class="wifi-input-group">
+                        <input type="text" id="txtEspIp" placeholder="ESP32 IP Adresi (Örn: 192.168.4.1)" value="192.168.4.1">
+                        <button id="btnSourceWifi" class="btn btn-success">📡 Wi-Fi HTTP ile Bağlan</button>
+                    </div>
+                </div>
+                <button id="btnCloseModal" class="btn btn-close">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.pio
+.vscode/
+.DS_Store
+*.bin
+*.elf
+*.o
+*.a
+__pycache__/
+*.pyc
+*.full
+
