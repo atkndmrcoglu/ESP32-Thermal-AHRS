@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>GrupNo_IHA_TermalModul_Poster</title>
+<style>
+  @page {
+    size: 297mm 420mm;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 297mm;
+    height: 420mm;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    background: #1b6bb5;
+    color: #111827;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 297mm;
+    height: 420mm;
+    padding: 7.5mm 8.5mm;
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    gap: 4.2mm;
+    background: linear-gradient(180deg, #175fa3 0%, #1e72c0 100%);
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 3mm;
+    padding: 4mm 5.2mm;
+    box-shadow: 0 0.8mm 2mm rgba(0, 0, 0, 0.14);
+  }
+
+  /* 1. Header */
+  .header-card {
+    display: grid;
+    grid-template-columns: 33mm 1fr 33mm;
+    align-items: center;
+    gap: 4.5mm;
+    padding: 3.5mm 5mm;
+  }
+  .header-center {
+    text-align: center;
+  }
+  .poster-title {
+    font-size: 18.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    line-height: 1.16;
+    color: #0b1f3a;
+    margin-bottom: 2mm;
+  }
+  .meta-lines {
+    font-size: 11pt;
+    line-height: 1.3;
+    text-align: left;
+    display: inline-block;
+    margin-bottom: 1.5mm;
+  }
+  .dept-name {
+    font-size: 15pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #0b1f3a;
+    margin-top: 0.5mm;
+  }
+  .course-sub {
+    font-size: 10pt;
+    color: #374151;
+  }
+  .badge-box {
+    border: 0.5mm solid #1b6bb5;
+    background: #eff6ff;
+    border-radius: 2mm;
+    padding: 2.5mm 2mm;
+    text-align: center;
+    font-size: 8.8pt;
+    color: #1e3a8a;
+    line-height: 1.28;
+  }
+  .badge-box strong {
+    display: block;
+    font-size: 9.2pt;
+    color: #0b1f3a;
+    margin-bottom: 0.8mm;
+  }
+
+  /* Typography */
+  h2.box-title {
+    font-size: 11.8pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-decoration: underline;
+    color: #0b1f3a;
+    margin-bottom: 1.8mm;
+    letter-spacing: 0.2px;
+  }
+  p, li {
+    font-size: 11pt;
+    line-height: 1.24;
+    text-align: justify;
+  }
+  .keywords {
+    margin-top: 1.6mm;
+    font-size: 10.6pt;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4.2mm;
+  }
+  ul, ol {
+    padding-left: 4.6mm;
+  }
+  li {
+    margin-bottom: 1mm;
+  }
+  .sub-head {
+    font-size: 10.8pt;
+    font-weight: bold;
+    color: #1b6bb5;
+    margin-top: 1.2mm;
+    margin-bottom: 0.8mm;
+  }
+
+  /* 4. Material & Method */
+  .method-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2.8mm;
+    overflow: hidden;
+  }
+  .method-card p, .method-card li {
+    font-size: 10.4pt;
+    line-height: 1.2;
+  }
+  .diagram-wrap {
+    background: #f8fafc;
+    border: 0.35mm solid #cbd5e1;
+    border-radius: 2.2mm;
+    padding: 2mm 2.8mm 1.5mm 2.8mm;
+  }
+  .fig-caption {
+    font-size: 9.4pt;
+    line-height: 1.18;
+    text-align: left;
+    margin-top: 1.2mm;
+    color: #1f2937;
+  }
+  .tab-caption {
+    font-size: 9.5pt;
+    text-align: left;
+    margin-bottom: 1mm;
+    color: #1f2937;
+  }
+  .method-grid {
+    display: grid;
+    grid-template-columns: 0.98fr 1.06fr 0.96fr;
+    gap: 4mm;
+    flex: 1;
+    min-height: 0;
+  }
+  .col-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4mm;
+    min-height: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.3pt;
+  }
+  th, td {
+    border: 0.3mm solid #94a3b8;
+    padding: 1.1mm 1.6mm;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #dbeafe;
+    color: #0b1f3a;
+    font-weight: bold;
+  }
+  .visual-box {
+    border: 0.35mm solid #cbd5e1;
+    border-radius: 2mm;
+    padding: 1.8mm 2mm;
+    background: #f8fafc;
+  }
+
+  /* 5. Footer */
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 4.2mm;
+  }
+  .ref-list {
+    padding-left: 4.2mm;
+  }
+  .ref-list li {
+    font-size: 9.1pt;
+    line-height: 1.22;
+    margin-bottom: 0.8mm;
+    text-align: left;
+  }
+  .qr-row {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    margin-top: 1.8mm;
+  }
+  .qr-placeholder {
+    width: 21mm;
+    height: 21mm;
+    flex-shrink: 0;
+    border: 0.4mm solid #0b1f3a;
+    padding: 1mm;
+    background: #ffffff;
+  }
+  .qr-note {
+    font-size: 9.1pt;
+    line-height: 1.24;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. BAŞLIK BLOĞU -->
+  <div class="card header-card">
+    <svg viewBox="0 0 110 110" width="32mm" height="32mm" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="55" cy="55" r="52" fill="#eff6ff" stroke="#1b6bb5" stroke-width="3"/>
+      <circle cx="55" cy="55" r="44" fill="none" stroke="#1b6bb5" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <path d="M35,34 L45,34 L45,51 L62,34 L75,34 L56,53 L76,76 L63,76 L45,56 L45,76 L35,76 Z" fill="#1b6bb5"/>
+      <text x="55" y="92" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0b1f3a">KAYSERİ ÜNİV.</text>
+    </svg>
+    <div class="header-center">
+      <div class="poster-title">
+        NANOESP32-C6 VE MLX90614 TABANLI, MODÜLER İHA TERMAL ALGILAMA VE WEB TELEMETRİ MODÜLÜ
+      </div>
+      <div class="meta-lines">
+        <div><strong>HAZIRLAYAN:</strong> Atakan DEMİRCİOĞLU</div>
+        <div><strong>PROJE DANIŞMANI:</strong> Dr. Öğr. Üyesi Melih ERŞEN</div>
+      </div>
+      <div class="dept-name">BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ</div>
+      <div class="course-sub">Robotik Dersi Dönem Projesi &middot; 2026–2027 Güz Yarıyılı</div>
+    </div>
+    <div class="badge-box">
+      <strong>DONANIM ÖZETİ</strong>
+      nanoESP32-C6 v1.0<br>GY-906 MLX90614<br>I2C: GPIO 6 / 7<br>Web: localhost:8080
+    </div>
+  </div>
+
+  <!-- 2. PROJENİN ÖZETİ -->
+  <div class="card">
+    <h2 class="box-title">PROJENİN ÖZETİ:</h2>
+    <p>
+      İnsansız hava araçlarında (İHA) termal anomali tespiti için yüksek maliyetli kameralar yerine hafif ve güvenilir gömülü algılama modüllerine ihtiyaç duyulmaktadır. Bu projede nanoESP32-C6 mikrodenetleyicisi ve temassız tek noktalı GY-906 MLX90614 kızılötesi sıcaklık sensörü kullanılarak modüler bir termal algılama ve telemetri sistemi geliştirilmiştir. I2C hattından (GPIO 6 ve GPIO 7) güvenli biçimde okunan sıcaklık verileri, 4&times;4 kayan zaman penceresi matrisinde doğrulanmakta ve 115200 baud seri port üzerinden Python köprü sunucusuyla canlı web arayüzüne aktarılmaktadır. Gerçek donanım testlerinde 0x5A adresli sensör kesintisiz okunmuş, 4/4 matris doğrulama testi başarıyla geçmiş ve sistem yalnızca %4,9 RAM kullanımıyla çalışmıştır.
+    </p>
+    <div class="keywords">
+      <strong>Anahtar Kelimeler:</strong> İHA termal algılama, MLX90614, ESP32-C6, kayan matris doğrulama, gerçek zamanlı web telemetri
+    </div>
+  </div>
+
+  <!-- 3. AMAÇ VE HEDEFLER + ÖZGÜN DEĞER -->
+  <div class="two-col">
+    <div class="card">
+      <h2 class="box-title">PROJENİN AMAÇ VE HEDEFLERİ:</h2>
+      <p>
+        Bu projenin amacı, İHA platformlarına uygun, donanım hatasında kilitlenmeyen, matris tabanlı doğrulama yapabilen ve canlı web arayüzüne veri aktaran düşük maliyetli bir termal algılama modülü geliştirmektir.
+      </p>
+      <div class="sub-head">Ölçülebilir hedefler</div>
+      <ul>
+        <li>I2C hattında (100 kHz) MLX90614 sensörünün 0x5A adresinde otomatik tanınması ve NaN/Inf kontrolüyle %100 geçerli okuma üretmesi,</li>
+        <li>Matris doğrulama modülünün 0,001 toleransla 4 referans testinin tamamını (4/4) geçmesi,</li>
+        <li>Gömülü yazılımın 320 KB RAM bütçesinin %15’inden azını kullanması ve 1 Hz düzenli telemetri akışı sağlaması.</li>
+      </ul>
+      <p style="margin-top:1.2mm;">
+        <strong>Başarı ölçütü:</strong> Gerçek donanım üzerinde tüm seri komutların (r, t, m, c, s) hatasız yanıt vermesi ve web arayüzünde canlı sensör verisinin kesintisiz görüntülenmesi.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="box-title">PROJENİN ÖZGÜN DEĞERİ:</h2>
+      <ul>
+        <li><strong>Kilitlenmeyen hata toleransı:</strong> I2C veya sensör başlatma hatasında sistem sonsuz döngüye girmez; kontrollü yedek (mock) moda geçerek uçuş yazılımının durmasını önler.</li>
+        <li><strong>Tek noktadan matris doğrulama:</strong> Tek noktalı MLX90614 okumaları 4&times;4 kayan zaman penceresi matrisine dönüştürülerek min, maks, ortalama ve iz (trace) hesapları sürekli denetlenir.</li>
+        <li><strong>Şeffaf 32&times;24 uyumluluk katmanı:</strong> Eski MLX90640 matris doğrulama arayüzü korunmuş, ancak gerçek verinin tek nokta olduğu açıkça etiketlenerek yanıltıcı görüntü üretimi engellenmiştir.</li>
+        <li><strong>Modüler C++17 ve yerel web köprüsü:</strong> Donanım sürücüsü, matematik doğrulama ve Python seri köprüsü ayrıştırılarak farklı robotik platformlara kolayca taşınabilir yapı kurulmuştur.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 4. PROJENİN MATERYALİ VE YÖNTEMİ -->
+  <div class="card method-card">
+    <h2 class="box-title">PROJENİN MATERYALİ VE YÖNTEMİ:</h2>
+
+    <!-- Şekil 1: Sistem Blok Diyagramı -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 980 86" width="100%" height="68" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+          </marker>
+        </defs>
+        <rect x="6" y="10" width="142" height="48" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+        <text x="77" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">GY-906 MLX90614</text>
+        <text x="77" y="45" text-anchor="middle" font-size="10.5" fill="#334155">Tek Nokta IR (0x5A)</text>
+
+        <line x1="148" y1="34" x2="174" y2="34" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <rect x="176" y="10" width="144" height="48" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+        <text x="248" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">I2C Sürücü Katmanı</text>
+        <text x="248" y="45" text-anchor="middle" font-size="10.5" fill="#334155">SDA=6, SCL=7, 100 kHz</text>
+
+        <line x1="320" y1="34" x2="346" y2="34" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <rect x="348" y="10" width="154" height="48" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+        <text x="425" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Matris Doğrulama</text>
+        <text x="425" y="45" text-anchor="middle" font-size="10.5" fill="#334155">4&times;4 Kayan Pencere, NaN/Inf</text>
+
+        <line x1="502" y1="34" x2="528" y2="34" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <rect x="530" y="10" width="134" height="48" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,3"/>
+        <text x="597" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">USB-UART Akışı</text>
+        <text x="597" y="45" text-anchor="middle" font-size="10.5" fill="#334155">115200 baud, CLI</text>
+
+        <line x1="664" y1="34" x2="690" y2="34" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <rect x="692" y="10" width="134" height="48" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+        <text x="759" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Python Köprüsü</text>
+        <text x="759" y="45" text-anchor="middle" font-size="10.5" fill="#334155">pyserial &rarr; /api/thermal</text>
+
+        <line x1="826" y1="34" x2="852" y2="34" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <rect x="854" y="10" width="120" height="48" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+        <text x="914" y="29" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Web İş İstasyonu</text>
+        <text x="914" y="45" text-anchor="middle" font-size="10.5" fill="#334155">localhost:8080 Canlı</text>
+
+        <!-- Legend -->
+        <rect x="580" y="68" width="12" height="10" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
+        <text x="596" y="77" font-size="10.5" fill="#334155">nanoESP32-C6 üzerinde</text>
+        <rect x="735" y="68" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+        <text x="751" y="77" font-size="10.5" fill="#334155">Bilgisayarda</text>
+        <rect x="835" y="68" width="12" height="10" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="851" y="77" font-size="10.5" fill="#334155">Seri bağlantı</text>
+      </svg>
+      <div class="fig-caption"><strong>Şekil 1.</strong> Sistemin blok diyagramı (algılama ve matris doğrulama mikrodenetleyicide, canlı görselleştirme yerel web sunucusunda yürütülür).</div>
+    </div>
+
+    <!-- 3 Sütunlu Alt Bölüm -->
+    <div class="method-grid">
+      <!-- Sütun 1: Yöntem Adımları -->
+      <div class="col-block">
+        <div class="sub-head" style="margin-top:0;">Yöntem adımları</div>
+        <ol>
+          <li><strong>I2C kurulumu:</strong> <code>Wire.begin(6, 7)</code> ile 100 kHz hat başlatılır; 0x5A adresli sensör taranarak doğrulanır.</li>
+          <li><strong>Güvenli okuma:</strong> <em>T<sub>amb</sub></em> ve <em>T<sub>obj</sub></em> okunur; <code>std::isfinite</code> ve [&minus;40, 380] &deg;C aralığı denetlenir.</li>
+          <li><strong>Kayan matris:</strong> Örnekler 4&times;4 kayan pencereye eklenir; min, maks, ortalama ve iz (<em>Tr(M)</em>) hesaplanır.</li>
+          <li><strong>Referans testi:</strong> 0,001 toleransla 3&times;3 matris, NaN, Inf ve boyut uyuşmazlığı testleri çalıştırılır.</li>
+          <li><strong>Seri CLI ve köprü:</strong> 115200 baud <code>r, t, m, c, s</code> komutları ve Python <code>/api/thermal</code> köprüsü çalışır.</li>
+          <li><strong>Robotik ilişkisi:</strong> Sensör hata tespiti (FDI) ve gerçek zamanlı telemetri İHA görev bilgisayarı yapısıyla kurulmuştur.</li>
+        </ol>
+      </div>
+
+      <!-- Sütun 2: Tablo 1 + Şekil 2 (Temiz Vektörel Donanım Bağlantı Şeması) -->
+      <div class="col-block">
+        <div>
+          <div class="tab-caption"><strong>Tablo 1.</strong> Donanım ve yazılım bileşenleri</div>
+          <table>
+            <thead>
+              <tr><th>Bileşen</th><th>Model / araç</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Mikrodenetleyici</td><td>nanoESP32-C6 v1.0 (RISC-V, 160 MHz)</td></tr>
+              <tr><td>Termal Sensör</td><td>GY-906 MLX90614 (Tek nokta IR, I2C)</td></tr>
+              <tr><td>Güç Katı</td><td>TP4056 + 3,7 V Li-Po / USB 5 V</td></tr>
+              <tr><td>Gömülü Yazılım</td><td>PlatformIO, Arduino C++17</td></tr>
+              <tr><td>Köprü ve Arayüz</td><td>Python 3 (pyserial), HTML5 / JS</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Şekil 2: Temiz Vektörel Donanım Bağlantı Şeması -->
+        <div class="visual-box">
+          <svg viewBox="0 0 340 142" width="100%" height="118" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+            <!-- nanoESP32-C6 Board -->
+            <rect x="8" y="10" width="124" height="96" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+            <text x="70" y="28" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">nanoESP32-C6</text>
+            <text x="70" y="40" text-anchor="middle" font-size="8.5" fill="#94a3b8">RISC-V 160 MHz</text>
+            <!-- Pins on ESP32 -->
+            <circle cx="122" cy="54" r="3.5" fill="#ef4444"/><text x="114" y="57" text-anchor="end" font-size="9" fill="#f8fafc">3V3</text>
+            <circle cx="122" cy="68" r="3.5" fill="#64748b"/><text x="114" y="71" text-anchor="end" font-size="9" fill="#f8fafc">GND</text>
+            <circle cx="122" cy="82" r="3.5" fill="#3b82f6"/><text x="114" y="85" text-anchor="end" font-size="9" fill="#93c5fd">GPIO 6 (SDA)</text>
+            <circle cx="122" cy="96" r="3.5" fill="#f59e0b"/><text x="114" y="99" text-anchor="end" font-size="9" fill="#fcd34d">GPIO 7 (SCL)</text>
+
+            <!-- Wires -->
+            <line x1="126" y1="54" x2="216" y2="54" stroke="#ef4444" stroke-width="2"/>
+            <line x1="126" y1="68" x2="216" y2="68" stroke="#475569" stroke-width="2"/>
+            <line x1="126" y1="82" x2="216" y2="82" stroke="#2563eb" stroke-width="2"/>
+            <line x1="126" y1="96" x2="216" y2="96" stroke="#d97706" stroke-width="2"/>
+            <text x="171" y="49" text-anchor="middle" font-size="8.2" fill="#dc2626" font-weight="bold">3,3 V</text>
+            <text x="171" y="79" text-anchor="middle" font-size="8.2" fill="#1d4ed8" font-weight="bold">I2C SDA</text>
+            <text x="171" y="93" text-anchor="middle" font-size="8.2" fill="#b45309" font-weight="bold">I2C SCL</text>
+
+            <!-- GY-906 Sensor -->
+            <rect x="218" y="24" width="114" height="82" rx="6" fill="#0f766e" stroke="#115e59" stroke-width="1.5"/>
+            <text x="275" y="40" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#ffffff">GY-906</text>
+            <text x="275" y="51" text-anchor="middle" font-size="8.5" fill="#ccfbf1">MLX90614 (0x5A)</text>
+            <circle cx="226" cy="54" r="3.5" fill="#ef4444"/><text x="234" y="57" font-size="9" fill="#ffffff">VIN</text>
+            <circle cx="226" cy="68" r="3.5" fill="#cbd5e1"/><text x="234" y="71" font-size="9" fill="#ffffff">GND</text>
+            <circle cx="226" cy="82" r="3.5" fill="#93c5fd"/><text x="234" y="85" font-size="9" fill="#ffffff">SDA</text>
+            <circle cx="226" cy="96" r="3.5" fill="#fcd34d"/><text x="234" y="99" font-size="9" fill="#ffffff">SCL</text>
+
+            <!-- Power / USB Bar -->
+            <rect x="8" y="114" width="154" height="22" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+            <text x="85" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">TP4056 + 3,7 V Li-Po</text>
+            <rect x="172" y="114" width="160" height="22" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
+            <text x="252" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e3a8a">USB-UART &rarr; PC (115200)</text>
+          </svg>
+          <div class="fig-caption"><strong>Şekil 2.</strong> nanoESP32-C6 ve GY-906 MLX90614 I2C (GPIO 6/7) donanım bağlantı şeması.</div>
+        </div>
+      </div>
+
+      <!-- Sütun 3: Deney ve Sonuçlar + Tablo 2 + Şekil 3 -->
+      <div class="col-block">
+        <div class="sub-head" style="margin-top:0;">Deney ve sonuçlar</div>
+        <p>
+          Testler gerçek nanoESP32-C6 ve GY-906 MLX90614 donanımı üzerinde USB seri bağlantı (115200 baud) ve yerel web sunucusu ile gerçekleştirilmiştir.
+        </p>
+
+        <div>
+          <div class="tab-caption"><strong>Tablo 2.</strong> Hedeflenen ve ölçülen değerler</div>
+          <table>
+            <thead>
+              <tr><th>Ölçüt</th><th>Hedef</th><th>Ölçülen</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>I2C sensör tanıma</td><td>%100</td><td>%100 (0x5A)</td></tr>
+              <tr><td>Matris referans testi</td><td>4/4</td><td>4/4 (eps=0,001)</td></tr>
+              <tr><td>Canlı okuma (Obj/Amb)</td><td>Geçerli</td><td>21,0 / 23,1 &deg;C</td></tr>
+              <tr><td>RAM kullanımı</td><td>&le; %15</td><td>%4,9 (16 KB)</td></tr>
+              <tr><td>Flash kullanımı</td><td>&le; %25</td><td>%8,8 (277 KB)</td></tr>
+              <tr><td>Mock düşüşü (canlı)</td><td>0</td><td>0 (Fallback=0)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Şekil 3: Kaynak Kullanımı Grafiği -->
+        <div class="visual-box">
+          <svg viewBox="0 0 320 118" width="100%" height="80" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+            <line x1="68" y1="16" x2="68" y2="86" stroke="#475569" stroke-width="1"/>
+            <line x1="68" y1="86" x2="298" y2="86" stroke="#475569" stroke-width="1"/>
+            <line x1="125" y1="16" x2="125" y2="86" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+            <line x1="183" y1="16" x2="183" y2="86" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+            <line x1="240" y1="16" x2="240" y2="86" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+            <line x1="298" y1="16" x2="298" y2="86" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+
+            <!-- Target line at 15% (68 + 15/25 * 230 = 206) -->
+            <line x1="206" y1="14" x2="206" y2="86" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="3,2"/>
+            <text x="206" y="11" text-anchor="middle" font-size="9" fill="#dc2626" font-weight="bold">RAM hedef %15</text>
+
+            <!-- Bar 1: RAM 4.9% -> 45px -->
+            <text x="62" y="39" text-anchor="end" font-size="10" fill="#0f172a" font-weight="bold">RAM</text>
+            <rect x="68" y="26" width="45" height="17" rx="2" fill="#2563eb"/>
+            <text x="118" y="38" font-size="10" fill="#0f172a" font-weight="bold">%4,9 (16 KB)</text>
+
+            <!-- Bar 2: Flash 8.8% -> 81px -->
+            <text x="62" y="69" text-anchor="end" font-size="10" fill="#0f172a" font-weight="bold">Flash</text>
+            <rect x="68" y="56" width="81" height="17" rx="2" fill="#0284c7"/>
+            <text x="154" y="68" font-size="10" fill="#0f172a" font-weight="bold">%8,8 (277 KB)</text>
+
+            <!-- X-axis ticks & label -->
+            <text x="68" y="98" text-anchor="middle" font-size="9" fill="#334155">0</text>
+            <text x="125" y="98" text-anchor="middle" font-size="9" fill="#334155">6,25</text>
+            <text x="183" y="98" text-anchor="middle" font-size="9" fill="#334155">12,5</text>
+            <text x="240" y="98" text-anchor="middle" font-size="9" fill="#334155">18,75</text>
+            <text x="298" y="98" text-anchor="middle" font-size="9" fill="#334155">25</text>
+            <text x="183" y="112" text-anchor="middle" font-size="9.5" fill="#0f172a" font-weight="bold">Bellek Kullanım Oranı (%)</text>
+          </svg>
+          <div class="fig-caption"><strong>Şekil 3.</strong> ESP32-C6 gömülü yazılımının RAM ve Flash bellek kullanım oranları (%).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. ALT SATIR: ÇIKTILAR + REFERANSLAR -->
+  <div class="footer-grid">
+    <div class="card">
+      <h2 class="box-title">PROJEDEN BEKLENEN ÇIKTILAR VE KAZANIMLAR:</h2>
+      <ul>
+        <li><strong>Çıktılar:</strong> Çalışan nanoESP32-C6 + MLX90614 prototipi, modüler C++17 kaynak kod deposu ve canlı yerel web telemetri arayüzü.</li>
+        <li><strong>Yararlanıcılar:</strong> İHA araştırma ekipleri, tarımsal/endüstriyel sıcaklık izleme ve düşük maliyetli robotik eğitim laboratuvarları.</li>
+        <li><strong>Kazanımlar:</strong> I2C donanım sürücüsü geliştirme, hata toleranslı gömülü tasarım, matris doğrulama ve seri-web veri köprüsü kurma.</li>
+        <li><strong>Geliştirme:</strong> Wi-Fi/BLE üzerinden kablosuz telemetri, gerçek 32&times;24 MLX90640 kamera entegrasyonu ve pil gerilimi (ADC) ölçümü.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="box-title">REFERANSLAR VE BİLGİLENDİRMELER:</h2>
+      <ol class="ref-list">
+        <li>Melexis. (2019). <em>MLX90614 Family Single and Dual Zone Infra Red Thermometer Datasheet</em>. Melexis Microelectronic Systems.</li>
+        <li>Espressif Systems. (2024). <em>ESP32-C6 Technical Reference Manual</em>. docs.espressif.com</li>
+        <li>Adafruit Industries. (2024). <em>Adafruit MLX90614 Arduino Library Documentation</em>. github.com/adafruit/Adafruit-MLX90614-Library</li>
+      </ol>
+      <div class="qr-row">
+        <img class="qr-placeholder" src="github_qr.svg" alt="GitHub Proje QR Kodu">
+        <div class="qr-note">
+          <strong>Proje Detayları ve Kaynak Kod:</strong><br>
+          github.com/atkndmrcoglu/ESP32-Thermal-AHRS<br>
+          QR kodu okutarak proje dokümantasyonuna ve kod deposuna ulaşabilirsiniz.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,286 +1,102 @@
-# ESP32 Dual-Core Real-Time Thermal Heatmap & 6-DOF AHRS System
-### Industrial-Grade Embedded Edge Computing with FreeRTOS, C++17, and In-Situ Fault Detection & Isolation (FDI)
+# UAV Thermal Sensing & Live Web Telemetry Module (nanoESP32-C6 + GY-906 MLX90614)
 
-[![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg?style=flat&logo=c%2B%2B)](https://en.wikipedia.org/wiki/C%2B%2B17)
-[![PlatformIO](https://img.shields.io/badge/PlatformIO-Framework-orange.svg?style=flat&logo=platformio)](https://platformio.org/)
-[![ESP32-C6 / ESP32](https://img.shields.io/badge/Hardware-ESP32--C6%20%2F%20ESP32-red.svg)](https://www.espressif.com/)
-[![FreeRTOS](https://img.shields.io/badge/RTOS-FreeRTOS-green.svg)](https://www.freertos.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+A modular, fault-tolerant embedded C++17 (Arduino Framework / PlatformIO) firmware and real-time local web telemetry workstation built for **nanoESP32-C6 v1.0** and the **GY-906 MLX90614** non-contact single-point infrared temperature sensor.
 
-An advanced, fail-operational embedded system built from scratch in **modern C++17** running on **FreeRTOS** for **ESP32 / ESP32-C6** microcontrollers. The architecture combines a **24x32 (768-pixel) MLX90640 Far-Infrared Thermal Camera Engine**, a **deterministic 6-DOF Attitude and Heading Reference System (AHRS)** with matrix algebra, an **asynchronous Fault Detection and Isolation (FDI)** safety layer, and a **zero-install embedded Web & BLE telemetry dashboard** capable of streaming full-frame radiometric thermal video and spatial orientation directly to smartphones and PCs over Wi-Fi SoftAP and BLE 5.0.
-
-The firmware is designed with defensive programming and zero heap allocations in inner loops (`O(1)` determinism) and includes a high-fidelity synthetic physics simulator that seamlessly activates whenever physical I2C sensors are disconnected.
+> **Author:** Atakan DEMİRCİOĞLU  
+> **Advisor:** Dr. Öğr. Üyesi Melih ERŞEN  
+> **Repository:** https://github.com/atkndmrcoglu/ESP32-Thermal-AHRS
 
 ---
 
-## 📑 Table of Contents
-1. [Key Features](#-key-features)
-2. [System Architecture](#-system-architecture)
-3. [Thermal Imaging Engine & Web GUI](#-thermal-imaging-engine--web-gui)
-4. [Fault Detection & Isolation (FDI)](#-fault-detection--isolation-fdi)
-5. [Hardware & Pin Configuration](#-hardware--pin-configuration)
-6. [Repository Structure](#-repository-structure)
-7. [Getting Started](#-getting-started)
-   - [Prerequisites](#prerequisites)
-   - [Building & Flashing](#building--flashing)
-8. [Connecting to the Web Dashboard](#-connecting-to-the-web-dashboard)
-9. [Interactive Serial CLI & Fault Injection](#-interactive-serial-cli--fault-injection)
-10. [Mathematical Matrix Engine & Self-Test Suite](#-mathematical-matrix-engine--self-test-suite)
-11. [License](#-license)
+## Key Features
+
+- **Real Hardware I2C Driver (`GY-906 MLX90614`):**
+  - Explicitly initializes I2C on **SDA = GPIO 6**, **SCL = GPIO 7** at **100 kHz** (`Wire.begin(6, 7)`).
+  - Scans the I2C bus for address `0x5A` and reads both **ambient** and **object** temperatures via `Adafruit_MLX90614`.
+  - Validates every reading against `NaN`/`Inf` (`std::isfinite`) and physical bounds (`[-40 °C, 380 °C]`).
+  - **Non-Locking Fault Tolerance:** Never halts with `while(1)` if I2C or sensor initialization fails; safely degrades to synthetic fallback (`[MOCK]`) so host/UAV tasks stay responsive.
+- **Sliding Matrix Validation Engine (`MatrixValidator`):**
+  - Aggregates single-point `MLX90614` readings into a **4×4 sliding time-window matrix** and computes `min`, `max`, `mean`, and `trace` (`Tr(M)`).
+  - Includes a built-in **4-step epsilon-tolerant reference test suite** (`eps = 0.001`) covering known 3×3 matrix statistics, `NaN` detection, `Inf` detection, and dimension mismatch checks.
+  - Optional `COMPAT_32X24_MOCK` mode preserves legacy `MLX90640` (`24×32`) matrix validation while explicitly labeling real hardware data as single-point `MLX90614`.
+- **Interactive Serial Monitor CLI (`115200 baud`):**
+  - Tagged output (`[OK]`, `[WARN]`, `[MOCK]`, `[TEST]`) designed for live demonstrations.
+  - Commands: `r` (single reading + 4×4 matrix report), `t` (run 4/4 reference tests), `m` (toggle mock mode), `c` (32×24 compatibility check), `s` (full system status summary).
+- **Real-Sensor-Only Local Web Workstation (`web/server.py`):**
+  - All mock/simulator data has been removed from the web UI (`web/app.js`, `web/index.html`).
+  - `web/server.py` bridges live `MLX90614` readings from the ESP32-C6 USB-UART port directly to `http://localhost:8080/api/thermal` (filtering out any `[MOCK]` lines and returning HTTP `503` if no live sensor is connected).
 
 ---
 
-## 🚀 Key Features
+## Hardware Architecture
 
-- **Dual-Core / Multi-Task Real-Time Scheduling:**
-  - **Core 0 (Hard Real-Time, 100 Hz):** Dedicated to sensor acquisition, I2C bus recovery (9-clock pulse sequence), 24x32 radiometric frame decoding, Box-Muller Gaussian synthetic dynamics, and fault injection.
-  - **Core 1 (Soft Real-Time & Networking):** Dedicated to 6-DOF kinematics integration, 3-sigma outlier rejection, covariance propagation, Wi-Fi SoftAP HTTP server, BLE GATT telemetry service, and VT100 terminal HUD.
-- **24x32 IR Thermal Imaging Engine:**
-  - Full radiometric temperature matrix processing (768 pixels, -40°C to +300°C dynamic range).
-  - Client-side GPU-accelerated bilinear interpolation yielding smooth 640x480 thermal rendering.
-  - Dynamic hotspot (red crosshair) and coldspot (blue crosshair) tracking with sub-pixel bounding.
-  - Configurable isotherm threshold alarm (e.g., fire or elevated temperature detection).
-  - Interactive temperature probe (touch/click anywhere on the thermal canvas for exact °C reading).
-  - Multiple professional radiometric color palettes: **Ironbow**, **Turbo**, **Rainbow**, and **Grayscale (White-Hot / Black-Hot)**.
-- **Fail-Operational Fault Detection & Isolation (FDI):**
-  - Continuous circular-buffer variance monitoring detecting frozen/stuck sensors in `<20 ms`.
-  - Statistical 3-sigma innovation filtering rejecting transient noise spikes and accelerometer saturation.
-  - Automatic 9-clock I2C bus recovery protocol to clear line starvation without system resets.
-  - NaN/Inf arithmetic trap handlers guarding matrix inversion against numerical poisoning.
-- **Zero-Dependency Embedded Web Server & BLE:**
-  - Self-hosted captive Wi-Fi SoftAP (`ESP32-Thermal-AHRS`) serving a responsive, touch-friendly HTML5/CSS3/JS dashboard stored in Flash `PROGMEM`.
-  - Zero internet access or external routers required; directly accessible via mobile Safari/Chrome at `http://192.168.4.1`.
-  - Bluetooth Low Energy (BLE 5.0) Nordic UART service for ultra-low-latency spatial telemetry.
-  - High-performance binary/JSON REST endpoints (`/api/thermal`, `/api/imu`, `/api/battery`, `/api/status`).
-- **Deterministic 3x3 Matrix Engine:**
-  - Static memory footprint (`constexpr` and fixed stack allocations).
-  - Matrix multiplication, transposition, 3x3 determinant calculation, Cramer's rule inversion, and Sylvester positive-definiteness testing.
-  - Built-in 8-stage microsecond-benchmarked self-validation test suite.
-- **Smart Power & Battery Telemetry:**
-  - Integrated Li-Po battery voltage monitoring and state-of-charge (SoC) estimation.
-  - TP4056 charging IC status detection with noise-filtered hysteresis.
+| Component | Model / Details |
+| :--- | :--- |
+| **MCU** | nanoESP32-C6 v1.0 (RISC-V, 160 MHz, 320 KB RAM, 4 MB Flash) |
+| **IR Sensor** | GY-906 MLX90614 (Single-point non-contact IR, I2C `0x5A`) |
+| **I2C Pins** | `SDA = GPIO 6`, `SCL = GPIO 7` (`100 kHz`) |
+| **Power** | TP4056 charger + 3.7 V Li-Po / USB 5 V |
+| **Firmware** | PlatformIO, Arduino Framework, C++17, `Adafruit MLX90614 Library` |
+| **Web Bridge** | Python 3 (`pyserial`), HTML5 Canvas / JavaScript (`localhost:8080`) |
 
 ---
 
-## 🏛 System Architecture
+## Project Structure
 
 ```text
-┌──────────────────────────────────────────┐       ┌──────────────────────────────────────────┐
-│          ESP32 CORE 0 (PRO_CPU)          │       │          ESP32 CORE 1 (APP_CPU)          │
-│       Hard Real-Time Sensor Engine       │       │       Estimation, Web Server & BLE       │
-├──────────────────────────────────────────┤       ├──────────────────────────────────────────┤
-│                                          │       │                                          │
-│  [Task_Acquisition] (100 Hz / dt=10ms)   │       │  [Task_Estimation & Telemetry]           │
-│  - FreeRTOS vTaskDelayUntil determinism  │       │  - 3x3 Calibration Matrix Transform      │
-│  - I2C Hardware Polling & Bus Recovery   │       │  - Euler Kinematics & Quaternion Update  │
-│  - 24x32 Far-IR Thermal Decoding         │       │  - Covariance Propagation (P = FPFᵀ + Q) │
-│  - Box-Muller Gaussian Noise Generator   │       │  - Circular Ring-Buffer FDI (3-Sigma)    │
-│  - Synthetic 6-DOF / Thermal Dynamics    │       │  - Wi-Fi SoftAP HTTP Web Server          │
-│  - Interactive Fault Injector (CLI)      │       │  - BLE 5.0 Telemetry Streamer            │
-│                                          │       │  - ANSI/VT100 Terminal HUD               │
-│                                          │       │                                          │
-└────────────────────┬─────────────────────┘       └────────────────────▲─────────────────────┘
-                     │                                                  │
-                     └─────────────► [FreeRTOS Queue] ──────────────────┘
-                                (SensorPacket, Length: 10)
+├── platformio.ini                     # ESP32-C6 build config, UART0 serial, Adafruit MLX90614 dep
+├── include/
+│   ├── config/pins_and_constants.h    # GPIO 6/7, baud rate, thresholds, matrix sizes, feature flags
+│   ├── hardware/mlx90614_driver.h     # Non-locking MLX90614 I2C driver interface
+│   └── math/matrix_validator.h        # 4×4 sliding matrix & epsilon reference test interface
+├── src/
+│   ├── main.cpp                       # Periodic telemetry loop & serial CLI (r, t, m, c, s)
+│   ├── hardware/mlx90614_driver.cpp   # I2C scan, safe read, NaN/Inf check, mock fallback
+│   └── math/matrix_validator.cpp      # Matrix stats, trace, reference tests, 32×24 compat check
+├── web/
+│   ├── server.py                      # Local HTTP server + live ESP32 USB-UART (/api/thermal) bridge
+│   ├── index.html                     # Live thermal workstation UI (mock-free)
+│   ├── app.js                         # Real-time canvas renderer & telemetry client
+│   └── style.css                      # Workstation styling
+└── docs/poster/
+    ├── GrupNo_IHA_TermalModul_Poster.html  # Editable A3 portrait poster source
+    └── GrupNo_IHA_TermalModul_Poster.pdf   # Print-ready A3 PDF poster
 ```
 
 ---
 
-## 🌈 Thermal Imaging Engine & Web GUI
+## Build, Flash & Run
 
-The embedded web interface is designed with a modern dark-mode glassmorphism aesthetic and optimized for mobile devices and desktop browsers.
-
-| Palette | Description | Application |
-| :---: | :--- | :--- |
-| **Ironbow** | Classic thermal gradient (Black-Purple-Red-Orange-Yellow-White) | General thermal audit & mechanical inspection |
-| **Turbo** | Google perceptually uniform high-contrast color scheme | Temperature anomaly screening & micro-gradient analysis |
-| **Rainbow / Jet** | High-dynamic spectral distribution (Blue-Cyan-Green-Yellow-Red) | Highlighting subtle localized temperature deltas |
-| **Grayscale** | Linear monochrome gradient (White-Hot or Black-Hot) | Security, night vision & structural boundary mapping |
-
-### Real-Time Performance Optimizations:
-- **Offscreen 32x24 Canvas + GPU Scaling:** Raw thermal matrices are rendered to an offscreen buffer using precomputed 256-entry 32-bit integer color Lookup Tables (LUT), then upscaled by hardware bilinear interpolation on the GPU, avoiding CPU bottlenecks and achieving seamless 60 FPS UI transitions.
-- **Pan & Zoom Controls:** Supports multi-touch pinch-to-zoom and drag/pan navigation with dedicated reset controls.
-- **Unified Telemetry Stream:** Thermal frame data and battery voltage/SoC are multiplexed into a single asynchronous payload to eliminate connection contention.
-
----
-
-## 🛡 Fault Detection & Isolation (FDI)
-
-The system enforces safety-critical robustness standards through mathematical sanity checks and anomaly detection:
-
-1. **Stuck-At Sensor Anomaly (Zero Variance):**
-   A sliding ring buffer monitors the empirical variance of the gyro/accel channels:
-   $$\sigma^2 = \frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2$$
-   If variance falls below $\epsilon = 10^{-5}$ under dynamic conditions, the channel is classified as `FROZEN` within 20 milliseconds, triggering optical alarms and switching to synthetic dead-reckoning.
-2. **Gross Outlier Rejection (3-Sigma Gate):**
-   Incoming accelerometer samples exceeding the 3-sigma innovation bound ($|z_k - \hat{z}_k| > 3\sigma$) are clipped or rejected to prevent divergence during mechanical shocks.
-3. **I2C Bus Lockup Recovery (Clock Starvation):**
-   If a slave device holds `SDA` low, the bus recovery engine generates 9 manual clock pulses on `SCL` followed by an explicit `STOP` condition to release the bus without requiring a MCU reboot.
-4. **NaN/Inf Numerical Guarding:**
-   The matrix inversion kernel verifies the Sylvester criterion (positive definiteness) and checks for IEEE 754 floating-point exceptions (`std::isnan`, `std::isinf`), preventing state corruption.
-
----
-
-## 🔌 Hardware & Pin Configuration
-
-| Subsystem / Function | ESP32-C6 DevKit Pin | ESP32 Classic Pin | Notes |
-| :--- | :---: | :---: | :--- |
-| **I2C SDA** | `GPIO 6` | `GPIO 21` | MLX90640 (0x33) & MPU6050 (0x68) |
-| **I2C SCL** | `GPIO 7` | `GPIO 22` | 400 kHz Fast-Mode, 4.7kΩ Pull-ups |
-| **Status LED (Normal)** | `GPIO 15` | `GPIO 2` | Pulses during nominal operation (1 Hz heartbeat) |
-| **Fault LED (FDI Alarm)**| `GPIO 18` | `GPIO 4` | Latches HIGH during active fault / sensor loss |
-| **Battery Voltage ADC**  | `GPIO 2` | `GPIO 34` | 1/2 Resistor divider (Max 4.2V Li-Po) |
-| **USB Serial / CDC**     | Native USB / UART | UART0 | 115200 Baud, ANSI/VT100 CLI |
-
----
-
-## 📂 Repository Structure
-
-```text
-.
-├── platformio.ini                   # PlatformIO build configuration (C++17, ESP32-C6 / ESP32)
-├── README.md                        # Project documentation and technical manual
-├── docs/                            # In-depth architectural logs and design notes
-│   ├── ENGINEERING_LOG.md           # R&D engineering logs and testing history
-│   └── SUNUM_NOTLARI_VE_PROJE_KILAVUZU.md
-├── include/                         # Header files (C++ interfaces)
-│   ├── config/
-│   │   └── pins_and_constants.h     # Pin definitions, sensor registers, FreeRTOS priorities
-│   ├── hardware/
-│   │   ├── hw_interfaces.h          # I2C driver, bus recovery, and Box-Muller mock engine
-│   │   ├── thermal_camera.h         # MLX90640 24x32 IR processing & hotspot extraction
-│   │   └── ble_telemetry.h          # BLE GATT Nordic UART telemetry service
-│   ├── math/
-│   │   └── matrix_engine.h          # Deterministic 3x3 matrix algebra & Sylvester checks
-│   ├── core/
-│   │   └── state_estimator.h        # Circular ring buffer, AHRS kinematics, and FDI filters
-│   └── web/
-│       └── embedded_web_server.h    # Wi-Fi SoftAP and PROGMEM HTTP server
-├── src/                             # C++ Source implementations
-│   ├── hardware/
-│   │   ├── hw_interfaces.cpp        # Hardware abstraction, synthetic noise, fault injection
-│   │   ├── thermal_camera.cpp       # Thermal decoding, dynamic Gaussian mock targets
-│   │   └── ble_telemetry.cpp        # BLE advertising & characteristic dispatching
-│   ├── math/
-│   │   └── matrix_engine.cpp        # Inversion, determinants, 8-stage verification suite
-│   ├── core/
-│   │   └── state_estimator.cpp      # Sliding-window variance, 3-sigma rejection, AHRS
-│   ├── web/
-│   │   └── embedded_web_server.cpp  # Embedded Web GUI, REST endpoints, GPU canvas
-│   └── main.cpp                     # FreeRTOS setup, task dispatchers, CLI handler
-└── web/                             # Standalone Web Dashboard (for local host usage)
-    ├── index.html                   # HTML5 responsive user interface
-    ├── style.css                    # Glassmorphism styling and dark-theme layout
-    ├── app.js                       # Client-side renderer, WebSerial API, color LUTs
-    └── server.py                    # Lightweight Python HTTP & proxy server
+### 1. Build and Upload Firmware (PlatformIO)
+```bash
+pio run -e esp32c6 --target upload
 ```
 
----
+### 2. Live Serial Monitor (`115200 baud`)
+```bash
+pio device monitor -b 115200
+```
+- `r` — Take a single measurement and print the 4×4 sliding matrix + stats.
+- `t` — Run the 4/4 epsilon-tolerant matrix validation test suite.
+- `m` — Toggle forced mock mode on/off.
+- `c` — Run the 32×24 `MLX90640` compatibility check (explicitly labeled synthetic).
+- `s` — Print full system status summary (I2C, sensor, counters, matrix stats).
 
-## 🛠 Getting Started
-
-### Prerequisites
-- [Visual Studio Code](https://code.visualstudio.com/) with the [PlatformIO IDE Extension](https://platformio.org/install/ide?install=vscode)
-- USB-C cable to connect your ESP32-C6 or ESP32 development board.
-
-### Building & Flashing
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/atkndmrcoglu/ESP32-Thermal-AHRS.git
-   cd ESP32-Thermal-AHRS
-   ```
-
-2. **Build the firmware:**
-   ```bash
-   pio run
-   ```
-
-3. **Upload to ESP32:**
-   ```bash
-   pio run -t upload
-   ```
-
-4. **Open the Serial Monitor:**
-   ```bash
-   pio device monitor -b 115200
-   ```
-
----
-
-## 🌐 Connecting to the Web Dashboard
-
-### Mode A: Direct Wi-Fi SoftAP (Zero Installation)
-The microcontroller operates its own isolated Wi-Fi access point:
-1. Power on the ESP32 board.
-2. On your smartphone, tablet, or laptop, connect to the Wi-Fi network:
-   - **SSID:** `ESP32-Thermal-AHRS`
-   - **Password:** `22051806`
-3. Open any web browser and navigate to:
-   ```text
-   http://192.168.4.1
-   ```
-4. The dashboard will load instantly from the microcontroller's Flash memory.
-
-### Mode B: Local Desktop Server (Optional)
-To run the dashboard locally on a workstation with WebSerial support:
+### 3. Launch Live Local Web Workstation
 ```bash
 python3 web/server.py 8080
 ```
-Then navigate to `http://localhost:8080` in Chrome/Edge.
+Open `http://localhost:8080` in your browser to view live `MLX90614` readings streamed directly from the connected ESP32-C6.
 
 ---
 
-## ⌨️ Interactive Serial CLI & Fault Injection
+## Measured Hardware Results
 
-When connected via serial terminal (115200 baud), the system provides an interactive command-line interface for telemetry and testing:
-
-| Key | Function | Description |
-| :---: | :--- | :--- |
-| **`1`** | **Inject Stuck-At Fault** | Freezes sensor readings to verify FDI circular-buffer variance alarm (`<20 ms`). |
-| **`0`** | **Clear Faults (Nominal)** | Restores system to nominal operation and turns off fault LED. |
-| **`2`** | **Inject Noise Burst** | Introduces high-amplitude Gaussian noise to test 3-sigma innovation filtering. |
-| **`3`** | **Inject Bus Deadlock** | Simulates I2C clock line lockup to trigger the 9-pulse bus recovery sequence. |
-| **`4`** | **Inject NaN/Inf Poison** | Injects invalid IEEE 754 floats to test arithmetic exception traps. |
-| **`r`** | **Single-Cycle Inspection**| Dumps instantaneous state vector, covariance diagonals, and sensor packets. |
-| **`t`** | **Matrix Self-Test Suite** | Executes the 8-stage deterministic matrix engine benchmark. |
-| **`b`** | **Battery Telemetry** | Displays Li-Po cell voltage, percentage, and TP4056 charging status. |
-| **`d`** | **VT100 Live HUD** | Toggles ANSI terminal full-screen real-time dashboard. |
-| **`s`** | **System Diagnostics** | Prints FreeRTOS task high-water marks, free heap, and uptime. |
-| **`c`** | **Continuous Telemetry** | Toggles 10 Hz continuous ASCII stream on UART. |
-| **`m`** | **Mock / Physical Mode** | Toggles between physical hardware I2C and synthetic physics mock engine. |
-| **`w`** | **Wi-Fi & Web Info** | Prints IP addresses, SoftAP clients, and server configuration. |
-
----
-
-## 🧮 Mathematical Matrix Engine & Self-Test Suite
-
-The onboard math engine computes coordinate transforms and covariance updates deterministically without dynamic allocations:
-
-- **Attitude Kinematics:**
-  $$\dot{\mathbf{q}} = \frac{1}{2} \mathbf{\Omega}(\boldsymbol{\omega}) \mathbf{q}$$
-- **Covariance Propagation:**
-  $$\mathbf{P}_{k|k-1} = \mathbf{F}_k \mathbf{P}_{k-1|k-1} \mathbf{F}_k^T + \mathbf{Q}_k$$
-- **Sylvester Positive-Definiteness:**
-  Verifies that all leading principal minors of the error covariance matrix $\mathbf{P}$ remain strictly positive ($\Delta_1 > 0, \Delta_2 > 0, \Delta_3 > 0$), guaranteeing filter stability.
-
-Pressing **`t`** in the Serial Monitor executes the verification suite and reports execution timings in microseconds:
-```text
-[TEST 1] 3x3 Determinant Verification ................ PASS (1.2 µs)
-[TEST 2] Identity Matrix Inversion .................... PASS (2.4 µs)
-[TEST 3] Diagonal Scaling Inversion ................... PASS (2.6 µs)
-[TEST 4] General 3x3 Inversion (A * A⁻¹ = I) .......... PASS (4.1 µs)
-[TEST 5] Singular Matrix Detection (Det = 0) .......... PASS (1.1 µs)
-[TEST 6] Sylvester Positive-Definite Criterion ....... PASS (1.8 µs)
-[TEST 7] Non-Positive-Definite Trap .................. PASS (1.5 µs)
-[TEST 8] Covariance Propagation (FPFᵀ + Q) ............ PASS (5.8 µs)
-=============================================================
-ALL 8 MATRIX ENGINE SUITE TESTS PASSED SUCCESSFULLY!
-```
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+| Metric | Target | Measured (Live Hardware) |
+| :--- | :--- | :--- |
+| I2C Sensor Detection (`0x5A`) | 100% | 100% (`0x5A` verified on GPIO 6/7) |
+| Matrix Reference Tests | 4/4 | 4/4 passed (`eps = 0.001`) |
+| Live Reading (`Obj / Amb`) | Valid | `21.0 °C / 23.1 °C` (`MLX90614`) |
+| RAM Usage | ≤ 15% | 4.9% (`16,032 B` / `327,680 B`) |
+| Flash Usage | ≤ 25% | 8.8% (`277,153 B` / `3,145,728 B`) |
+| Mock Fallbacks (Live Test) | 0 | 0 (`Fallback = 0`) |

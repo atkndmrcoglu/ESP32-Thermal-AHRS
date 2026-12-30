@@ -51,9 +51,9 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let isRecording = false;
 
-// Bağlantı ve İletişim
-let activeSource = 'mock'; // 'mock' | 'wifi' | 'serial'
-let wifiIp = '192.168.4.1';
+// Bağlantı ve İletişim (Yalnızca gerçek sensör / kamera verisi)
+let activeSource = 'wifi'; // 'wifi' (localhost köprüsü veya ESP32 IP) | 'serial'
+let wifiIp = window.location.host || 'localhost:8080';
 let serialPort = null;
 let serialReader = null;
 let pollTimer = null;
@@ -482,69 +482,15 @@ function updateColorbarGradient() {
 }
 
 // =============================================================================
-// Simülatör ve Canlı Veri Akışı
+// Canlı Veri Akışı Durumu (Mock Simülatör Kaldırıldı)
 // =============================================================================
-let mockTargetX = 16.0;
-let mockTargetY = 12.0;
-let mockSpeedX = 0.45;
-let mockSpeedY = 0.30;
-let mockAngle = 0;
-
-function stepMockSimulator() {
-    if (isFrozen) return;
-
-    mockTargetX += mockSpeedX;
-    mockTargetY += mockSpeedY;
-
-    if (mockTargetX <= 4 || mockTargetX >= COLS - 5) mockSpeedX = -mockSpeedX;
-    if (mockTargetY <= 4 || mockTargetY >= ROWS - 5) mockSpeedY = -mockSpeedY;
-
-    mockAngle += 0.05;
-    const ambient = 22.5 + 0.4 * Math.sin(mockAngle * 0.2);
-
-    let maxT = -1000, minT = 1000, sumT = 0;
-    let hx = 0, hy = 0, cx = 0, cy = 0;
-
-    for (let r = 0; r < ROWS; ++r) {
-        for (let c = 0; c < COLS; ++c) {
-            const d1 = (c - mockTargetX) ** 2 + (r - mockTargetY) ** 2;
-            const heat1 = 14.5 * Math.exp(-d1 / (2 * 2.8 * 2.8)); // İnsan
-
-            const d2 = (c - 7) ** 2 + (r - 18) ** 2;
-            const heat2 = 23.5 * Math.exp(-d2 / (2 * 1.6 * 1.6)); // Çip
-
-            const noise = (Math.random() - 0.5) * 0.2;
-            const val = ambient + heat1 + heat2 + noise;
-
-            latestFrame.data[r * COLS + c] = val;
-            sumT += val;
-
-            if (val > maxT) { maxT = val; hx = c; hy = r; }
-            if (val < minT) { minT = val; cx = c; cy = r; }
-        }
+function setConnectionStatus(isOnline, labelText) {
+    const statusEl = document.getElementById('statusText');
+    const dotEl = document.querySelector('.status-dot');
+    if (statusEl) statusEl.textContent = labelText;
+    if (dotEl) {
+        dotEl.style.backgroundColor = isOnline ? '#10b981' : '#ef4444';
     }
-
-    latestFrame.min = minT;
-    latestFrame.max = maxT;
-    latestFrame.mean = sumT / (ROWS * COLS);
-    latestFrame.hx = hx;
-    latestFrame.hy = hy;
-    latestFrame.cx = cx;
-    latestFrame.cy = cy;
-
-    // Spot noktalarını güncelle
-    spotMeters.forEach(s => {
-        s.temp = latestFrame.data[s.y * COLS + s.x];
-    });
-    updateSpotList();
-
-    // Telemetri
-    document.getElementById('telemRoll').textContent = `${(5.2 * Math.sin(mockAngle)).toFixed(1)}°`;
-    document.getElementById('telemPitch').textContent = `${(3.1 * Math.cos(mockAngle * 0.8)).toFixed(1)}°`;
-    document.getElementById('telemNorm').textContent = `${(9.81 + 0.1 * Math.sin(mockAngle)).toFixed(2)} m/s²`;
-
-    renderThermalMap(latestFrame);
-    updateUiElements(latestFrame);
 }
 
 // =============================================================================
@@ -881,13 +827,8 @@ function initEventListeners() {
     document.getElementById('btnCloseModal').addEventListener('click', () => {
         document.getElementById('modalConnect').style.display = 'none';
     });
-    document.getElementById('btnSourceMock').addEventListener('click', () => {
-        activeSource = 'mock';
-        document.getElementById('modalConnect').style.display = 'none';
-        restartLoop();
-    });
     document.getElementById('btnSourceWifi').addEventListener('click', () => {
-        wifiIp = document.getElementById('txtEspIp').value.trim() || '192.168.4.1';
+        wifiIp = document.getElementById('txtEspIp').value.trim() || window.location.host || 'localhost:8080';
         activeSource = 'wifi';
         document.getElementById('modalConnect').style.display = 'none';
         restartLoop();
@@ -942,8 +883,10 @@ async function fetchWifiFrame() {
     if (isFrozen) return;
     try {
         const res = await fetch(`http://${wifiIp}/api/thermal`, { cache: 'no-store' });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error('Sensör verisi yok');
         const json = await res.json();
+        if (json.connected === false || !json.data) throw new Error('Sensör bağlı değil');
+
         latestFrame.min = json.min;
         latestFrame.max = json.max;
         latestFrame.mean = json.mean;
@@ -955,20 +898,22 @@ async function fetchWifiFrame() {
             latestFrame.data[i] = json.data[i];
         }
 
+        setConnectionStatus(true, `Canlı: ${json.source || 'MLX90614'}`);
         spotMeters.forEach(s => { s.temp = latestFrame.data[s.y * COLS + s.x]; });
         updateSpotList();
 
         renderThermalMap(latestFrame);
         updateUiElements(latestFrame);
-    } catch (e) {}
+    } catch (e) {
+        setConnectionStatus(false, 'Gerçek Sensör Bekleniyor...');
+    }
 }
 
 function restartLoop() {
     if (pollTimer) clearInterval(pollTimer);
     const interval = Math.floor(1000 / refreshFps);
-    if (activeSource === 'mock') {
-        pollTimer = setInterval(stepMockSimulator, interval);
-    } else if (activeSource === 'wifi') {
+    if (activeSource === 'wifi') {
+        fetchWifiFrame();
         pollTimer = setInterval(fetchWifiFrame, interval);
     }
 }
@@ -1023,20 +968,21 @@ function updateBatteryUI(bat) {
 }
 
 async function pollBatteryTelemetry() {
-    if (typeof activeSource !== 'undefined' && activeSource === 'wifi') {
-        try {
-            const res = await fetch(`http://${wifiIp}/api/battery`, { cache: 'no-store' });
-            if (res.ok) {
-                const b = await res.json();
+    try {
+        const res = await fetch(`http://${wifiIp}/api/battery`, { cache: 'no-store' });
+        if (res.ok) {
+            const b = await res.json();
+            if (b && b.connected !== false && typeof b.percentage === 'number') {
                 updateBatteryUI(b);
                 return;
             }
-        } catch (e) {}
-    }
-    // Mock simülasyonu
-    let t = Date.now() / 1000;
-    simulatedBattery.voltage = 4.12 + 0.05 * Math.sin(0.1 * t);
-    simulatedBattery.percentage = Math.min(100, Math.max(0, Math.round(80 + ((simulatedBattery.voltage - 4.05) / 0.15) * 20)));
-    simulatedBattery.is_charging = true;
-    updateBatteryUI(simulatedBattery);
+        }
+    } catch (e) {}
+    // Gerçek batarya telemetrisi yoksa mock değer üretme
+    const headerPct = document.getElementById('headerBatPct');
+    const headerVolt = document.getElementById('headerBatVolt');
+    const valStatus = document.getElementById('valBatStatus');
+    if (headerPct) headerPct.textContent = 'USB';
+    if (headerVolt) headerVolt.textContent = '--V';
+    if (valStatus) valStatus.textContent = 'USB Güç (Batarya ölçümü yok)';
 }

@@ -265,15 +265,12 @@
                 <h3>Veri Kaynağı Seçimi</h3>
                 <p>Termal kamerayı bilgisayar veya mobilden bağlamak için yöntemi seçiniz:</p>
                 <div class="modal-buttons">
-                    <button id="btnSourceMock" class="btn btn-secondary">
-                        🌐 Dahili Simülatör (Donanımsız Canlı Test)
-                    </button>
                     <button id="btnSourceSerial" class="btn btn-primary">
                         🔌 WebSerial API (Doğrudan USB Kablosuyla)
                     </button>
                     <div class="wifi-input-group">
-                        <input type="text" id="txtEspIp" placeholder="ESP32 IP Adresi (Örn: 192.168.4.1)" value="192.168.4.1">
-                        <button id="btnSourceWifi" class="btn btn-success">📡 Wi-Fi HTTP ile Bağlan</button>
+                        <input type="text" id="txtEspIp" placeholder="Sunucu / ESP32 Adresi (Örn: localhost:8080)" value="localhost:8080">
+                        <button id="btnSourceWifi" class="btn btn-success">📡 Canlı Sensör Bağlan</button>
                     </div>
                 </div>
                 <button id="btnCloseModal" class="btn btn-close">Kapat</button>
